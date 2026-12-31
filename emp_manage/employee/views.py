@@ -1,14 +1,19 @@
 from decimal import Decimal, InvalidOperation
+from django.contrib.auth import login as auth_login
+from django.contrib.auth import logout as auth_logout
+from django.contrib.auth.forms import AuthenticationForm
 
 from bson import ObjectId
 from bson.errors import InvalidId
 from django.shortcuts import get_object_or_404, redirect, render
 from django.db import IntegrityError
+from django.utils.http import url_has_allowed_host_and_scheme
 from rest_framework import status, viewsets
 from rest_framework.exceptions import ValidationError
 from rest_framework.response import Response
 
 from .models import Department, Employee, Role
+from .forms import RegistrationForm
 from .serializers import DepartmentSerializer, EmployeeSerializer, RoleSerializer
 
 
@@ -140,3 +145,33 @@ class EmployeeViewSet(ObjectIdValidationMixin, viewsets.ModelViewSet):
 
 
 #authenticate
+def register(request):
+    form = RegistrationForm(request.POST or None)
+    if request.method == "POST" and form.is_valid():
+        user = form.save()
+        auth_login(request, user)
+        return redirect("home")
+    return render(request, "auth/register.html", {"form": form})
+
+
+def login(request):
+    if request.user.is_authenticated:
+        return redirect("all_add_emp")
+    form = AuthenticationForm(request, data=request.POST or None)
+    for field in form.fields.values():
+        field.widget.attrs["class"] = "form-control"
+    next_url = request.POST.get("next", request.GET.get("next", ""))
+    if request.method == "POST" and form.is_valid():
+        auth_login(request, form.get_user())
+        if next_url and url_has_allowed_host_and_scheme(
+            next_url,
+            allowed_hosts={request.get_host()},
+            require_https=request.is_secure(),
+        ):
+            return redirect(next_url)
+        return redirect("all_add_emp")
+    return render(request, "auth/login.html", {"form": form, "next": next_url})
+
+def logout(request):
+    auth_logout(request)
+    return redirect("login")
