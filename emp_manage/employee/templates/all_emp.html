@@ -1,15 +1,107 @@
 {% extends 'base.html' %}
 {% block title %}Employees | Employee Management{% endblock %}
 {% block content %}
-<div class="d-flex justify-content-between align-items-center mb-4">
-  <h1 class="h2 mb-0">Employees</h1>
-  <a class="btn btn-primary" href="{% url 'add_emp' %}">Add employee</a>
-</div>
-<div class="card"><div class="table-responsive"><table class="table table-striped mb-0 align-middle">
-  <thead><tr><th>#</th><th>Name</th><th>Department</th><th>Location</th><th>Role</th><th>Phone</th><th>Hire date</th></tr></thead>
-  <tbody>
-  {% for emp in emps %}<tr><td>{{ forloop.counter }}</td><td>{{ emp.first_name }} {{ emp.last_name }}</td><td>{{ emp.dept.name }}</td><td>{{ emp.dept.location|default:'—' }}</td><td>{{ emp.role.name }}</td><td>{{ emp.phone|default:'—' }}</td><td>{{ emp.hire_date|default:'—' }}</td></tr>
-  {% empty %}<tr><td colspan="7" class="text-center py-4">No employees yet. <a href="{% url 'add_emp' %}">Add the first employee</a>.</td></tr>{% endfor %}
-  </tbody>
-</table></div></div>
+<style>
+  .employee-page { max-width: 1240px; margin: 0 auto; }
+  .employee-heading { display: flex; align-items: flex-end; justify-content: space-between; gap: 24px; margin: 8px 0 24px; }
+  .employee-eyebrow { margin: 0 0 8px; color: #3157d5; font-size: 11px; font-weight: 800; letter-spacing: .14em; text-transform: uppercase; }
+  .employee-heading h1 { margin: 0; color: #172033; font-size: clamp(26px, 3vw, 34px); font-weight: 750; letter-spacing: -.045em; }
+  .employee-subtitle { margin: 8px 0 0; color: #7d879b; font-size: 14px; }
+  .employee-add { display: inline-flex; align-items: center; gap: 9px; padding: 11px 16px; border: 0; border-radius: 9px; background: #3157d5; box-shadow: 0 5px 12px rgb(49 87 213 / 18%); color: #fff; font-size: 13px; font-weight: 700; text-decoration: none; white-space: nowrap; transition: background .15s ease, transform .15s ease; }
+  .employee-add:hover { transform: translateY(-1px); background: #233a9b; color: #fff; }
+  .employee-add span { font-size: 18px; font-weight: 400; line-height: 1; }
+  .employee-card { overflow: hidden; border: 1px solid #e6eaf2; border-radius: 14px; background: #fff; box-shadow: 0 8px 28px rgb(25 42 78 / 5%); }
+  .employee-card-top { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 18px 22px; border-bottom: 1px solid #eef0f5; }
+  .employee-card-top h2 { margin: 0; color: #26324a; font-size: 14px; font-weight: 750; }
+  .employee-count { padding: 5px 9px; border-radius: 20px; background: #edf1ff; color: #3157d5; font-size: 11px; font-weight: 700; }
+  .employee-table { min-width: 900px; margin: 0; color: #46516a; font-size: 13px; }
+  .employee-table thead th { padding: 13px 16px; border-bottom: 1px solid #e9edf4; background: #f8f9fc; color: #8a93a5; font-size: 10px; font-weight: 800; letter-spacing: .08em; text-transform: uppercase; white-space: nowrap; }
+  .employee-table tbody td { padding: 14px 16px; border-bottom: 1px solid #f0f2f6; vertical-align: middle; }
+  .employee-table tbody tr:last-child td { border-bottom: 0; }
+  .employee-table tbody tr { transition: background .15s ease; }
+  .employee-table tbody tr:hover { background: #fafbff; }
+  .employee-index { color: #a0a8b8; font-size: 11px; }
+  .employee-name { display: flex; align-items: center; gap: 11px; min-width: 175px; color: #26324a; font-weight: 700; white-space: nowrap; }
+  .employee-avatar { display: grid; flex: 0 0 34px; width: 34px; height: 34px; place-items: center; border-radius: 10px; background: #edf1ff; color: #3157d5; font-size: 11px; font-weight: 800; }
+  .employee-table tbody tr:nth-child(3n + 2) .employee-avatar { background: #f2edff; color: #7854c7; }
+  .employee-table tbody tr:nth-child(3n) .employee-avatar { background: #e9f8f2; color: #25866b; }
+  .employee-department { color: #344057; font-weight: 600; white-space: nowrap; }
+  .employee-role { display: inline-block; padding: 5px 9px; border-radius: 6px; background: #f2f4f9; color: #59647a; font-size: 11px; font-weight: 650; white-space: nowrap; }
+  .employee-money { color: #26324a; font-variant-numeric: tabular-nums; white-space: nowrap; }
+  .employee-muted { color: #8a93a5; }
+  .employee-empty { padding: 54px 20px !important; text-align: center; }
+  .employee-empty-icon { display: grid; width: 46px; height: 46px; margin: 0 auto 13px; place-items: center; border-radius: 13px; background: #f2f4f9; color: #7d89a1; font-size: 21px; }
+  .employee-empty strong { display: block; margin-bottom: 5px; color: #344057; font-size: 14px; }
+  .employee-empty p { margin: 0 0 12px; color: #8a93a5; font-size: 12px; }
+  .employee-empty a { color: #3157d5; font-size: 12px; font-weight: 700; text-decoration: none; }
+  @media (max-width: 640px) {
+    .employee-heading { align-items: flex-start; flex-direction: column; gap: 16px; }
+    .employee-card-top { padding: 15px 16px; }
+    .employee-table thead th, .employee-table tbody td { padding-right: 12px; padding-left: 12px; }
+  }
+</style>
+
+<section class="employee-page">
+  <header class="employee-heading">
+    <div>
+      <p class="employee-eyebrow">People directory</p>
+      <h1>Employees</h1>
+      <p class="employee-subtitle">View your team, roles, and employee details.</p>
+    </div>
+    <a class="employee-add" href="{% url 'add_emp' %}"><span aria-hidden="true">+</span> Add employee</a>
+  </header>
+
+  <section class="employee-card" aria-label="Employee directory">
+    <div class="employee-card-top">
+      <h2>All employees</h2>
+      <span class="employee-count">{{ emps|length }} employee{{ emps|length|pluralize }}</span>
+    </div>
+    <div class="table-responsive">
+      <table class="table employee-table align-middle">
+        <thead>
+          <tr>
+            <th scope="col">#</th>
+            <th scope="col">Employee</th>
+            <th scope="col">Department</th>
+            <th scope="col">Salary</th>
+            <th scope="col">Bonus</th>
+            <th scope="col">Location</th>
+            <th scope="col">Role</th>
+            <th scope="col">Phone</th>
+            <th scope="col">Hire date</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for emp in emps %}
+          <tr>
+            <td class="employee-index">{{ forloop.counter }}</td>
+            <td>
+              <div class="employee-name">
+                <span class="employee-avatar" aria-hidden="true">{{ emp.first_name|first|upper }}{{ emp.last_name|first|upper }}</span>
+                <span>{{ emp.first_name }} {{ emp.last_name }}</span>
+              </div>
+            </td>
+            <td class="employee-department">{{ emp.dept.name }}</td>
+            <td class="employee-money">{{ emp.salary }}</td>
+            <td class="employee-money">{{ emp.bonus }}</td>
+            <td class="employee-muted">{{ emp.dept.location|default:'—' }}</td>
+            <td><span class="employee-role">{{ emp.role.name }}</span></td>
+            <td class="employee-muted">{{ emp.phone|default:'—' }}</td>
+            <td class="employee-muted">{{ emp.hire_date|default:'—' }}</td>
+          </tr>
+          {% empty %}
+          <tr>
+            <td class="employee-empty" colspan="9">
+              <span class="employee-empty-icon" aria-hidden="true">＋</span>
+              <strong>No employees yet</strong>
+              <p>Add your first employee to start building the directory.</p>
+              <a href="{% url 'add_emp' %}">Add the first employee</a>
+            </td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </section>
+</section>
 {% endblock %}

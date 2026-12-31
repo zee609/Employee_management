@@ -47,5 +47,7 @@ class EmployeeSerializer(serializers.ModelSerializer):
             "role",
             "phone",
             "hire_date",
+            "salary",
+            "bonus",
         ]
         read_only_fields = ["id"]

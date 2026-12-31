@@ -12,6 +12,13 @@
       <div class="col-md-6"><label class="form-label" for="dept_location">Department location</label><input class="form-control" id="dept_location" name="dept_location" placeholder="City or office"></div>
       <div class="col-md-6"><label class="form-label" for="role_name">Role</label><input class="form-control" id="role_name" name="role_name" list="role_list" required><datalist id="role_list">{% for role in roles %}<option value="{{ role.name }}">{% endfor %}</datalist></div>
       <div class="col-md-6"><label class="form-label" for="phone">Phone</label><input class="form-control" id="phone" name="phone" type="tel"></div>
+        
+      <div class="col-md-6"><label class="form-label" for="salary">Salary</label><input class="form-control" id="salary" name="salary"></div>
+      
+<div class="col-md-6"><label class="form-label" for="bonus">bonus</label><input class="form-control" id="bonus" name="bonus"></div>
+      
+      
+
       <div class="col-md-6"><label class="form-label" for="hire_date">Hire date</label><input class="form-control" id="hire_date" name="hire_date" type="date"></div>
       <div class="col-12 d-flex gap-2"><button class="btn btn-primary" type="submit">Save employee</button><a class="btn btn-outline-secondary" href="{% url 'all_add_emp' %}">Cancel</a></div>
     </div>

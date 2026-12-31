@@ -1,3 +1,5 @@
+from decimal import Decimal, InvalidOperation
+
 from bson import ObjectId
 from bson.errors import InvalidId
 from django.shortcuts import get_object_or_404, redirect, render
@@ -26,22 +28,34 @@ def add_emp(request):
         dept_name = request.POST.get("dept_name", "").strip()
         dept_location = request.POST.get("dept_location", "").strip()
         role_name = request.POST.get("role_name", "").strip()
+        salary_raw = request.POST.get("salary", "0").strip() or "0"
+        bonus_raw = request.POST.get("bonus", "0").strip() or "0"
         if not all((first_name, dept_name, role_name)):
             context["error"] = "First name, department, and role are required."
         else:
-            dept, _ = Department.objects.get_or_create(
-                name=dept_name, defaults={"location": dept_location}
-            )
-            role, _ = Role.objects.get_or_create(name=role_name)
-            Employee.objects.create(
-                first_name=first_name,
-                last_name=last_name,
-                dept=dept,
-                role=role,
-                phone=request.POST.get("phone", "").strip(),
-                hire_date=request.POST.get("hire_date") or None,
-            )
-            return redirect("all_add_emp")
+            try:
+                salary = Decimal(salary_raw)
+                bonus = Decimal(bonus_raw)
+                if salary < 0 or bonus < 0:
+                    raise InvalidOperation
+            except (InvalidOperation, ValueError):
+                context["error"] = "Salary and bonus must be valid non-negative amounts."
+            else:
+                dept, _ = Department.objects.get_or_create(
+                    name=dept_name, defaults={"location": dept_location}
+                )
+                role, _ = Role.objects.get_or_create(name=role_name)
+                Employee.objects.create(
+                    first_name=first_name,
+                    last_name=last_name,
+                    dept=dept,
+                    role=role,
+                    phone=request.POST.get("phone", "").strip(),
+                    hire_date=request.POST.get("hire_date") or None,
+                    salary=salary,
+                    bonus=bonus,
+                )
+                return redirect("all_add_emp")
     return render(request, "emp_add.html", context)
 
 
@@ -123,3 +137,6 @@ class EmployeeViewSet(ObjectIdValidationMixin, viewsets.ModelViewSet):
             queryset = queryset.filter(role_id=ObjectId(role_id))
 
         return queryset
+
+
+#authenticate
