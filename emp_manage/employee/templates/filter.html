@@ -1,0 +1,16 @@
+{% extends 'base.html' %}
+{% block title %}Filter employees | Employee Management{% endblock %}
+{% block content %}
+<h1 class="h2 mb-4">Filter employees</h1>
+<form action="{% url 'filter_emp' %}" method="post" class="card card-body mb-4">{% csrf_token %}
+  <div class="row g-3 align-items-end">
+    <div class="col-md-4"><label class="form-label" for="name">Name contains</label><input class="form-control" id="name" name="name" value="{{ request.POST.name }}"></div>
+    <div class="col-md-3"><label class="form-label" for="dept">Department contains</label><input class="form-control" id="dept" name="dept" value="{{ request.POST.dept }}"></div>
+    <div class="col-md-3"><label class="form-label" for="role">Role contains</label><input class="form-control" id="role" name="role" value="{{ request.POST.role }}"></div>
+    <div class="col-md-2"><button class="btn btn-primary w-100" type="submit">Filter</button></div>
+  </div>
+</form>
+{% if searched %}<h2 class="h5 mb-3">Results</h2><div class="card"><div class="table-responsive"><table class="table table-striped mb-0"><thead><tr><th>Name</th><th>Department</th><th>Role</th><th>Phone</th></tr></thead><tbody>
+  {% for emp in emps %}<tr><td>{{ emp.first_name }} {{ emp.last_name }}</td><td>{{ emp.dept.name }}</td><td>{{ emp.role.name }}</td><td>{{ emp.phone|default:'—' }}</td></tr>{% empty %}<tr><td colspan="4" class="text-center">No matching employees.</td></tr>{% endfor %}
+</tbody></table></div></div>{% endif %}
+{% endblock %}

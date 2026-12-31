@@ -1,0 +1,20 @@
+{% extends 'base.html' %}
+{% block title %}Add employee | Employee Management{% endblock %}
+{% block content %}
+<div class="row justify-content-center"><div class="col-lg-8">
+  <h1 class="h2 mb-4">Add employee</h1>
+  {% if error %}<div class="alert alert-danger">{{ error }}</div>{% endif %}
+  <form action="{% url 'add_emp' %}" method="post" class="card card-body">{% csrf_token %}
+    <div class="row g-3">
+      <div class="col-md-6"><label class="form-label" for="first_name">First name</label><input class="form-control" id="first_name" name="first_name" required></div>
+      <div class="col-md-6"><label class="form-label" for="last_name">Last name</label><input class="form-control" id="last_name" name="last_name"></div>
+      <div class="col-md-6"><label class="form-label" for="dept_name">Department</label><input class="form-control" id="dept_name" name="dept_name" list="dept_list" required><datalist id="dept_list">{% for department in departments %}<option value="{{ department.name }}">{% endfor %}</datalist></div>
+      <div class="col-md-6"><label class="form-label" for="dept_location">Department location</label><input class="form-control" id="dept_location" name="dept_location" placeholder="City or office"></div>
+      <div class="col-md-6"><label class="form-label" for="role_name">Role</label><input class="form-control" id="role_name" name="role_name" list="role_list" required><datalist id="role_list">{% for role in roles %}<option value="{{ role.name }}">{% endfor %}</datalist></div>
+      <div class="col-md-6"><label class="form-label" for="phone">Phone</label><input class="form-control" id="phone" name="phone" type="tel"></div>
+      <div class="col-md-6"><label class="form-label" for="hire_date">Hire date</label><input class="form-control" id="hire_date" name="hire_date" type="date"></div>
+      <div class="col-12 d-flex gap-2"><button class="btn btn-primary" type="submit">Save employee</button><a class="btn btn-outline-secondary" href="{% url 'all_add_emp' %}">Cancel</a></div>
+    </div>
+  </form>
+</div></div>
+{% endblock %}
